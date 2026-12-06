@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { PlayView } from './PlayView';
 import { EditorView } from './EditorView';
 import { PrintSheet } from './PrintSheet';
+import { AnswerSheet } from './AnswerSheet';
 
 export type WorkMode = 'play' | 'edit';
 
@@ -30,6 +31,8 @@ export function Workbench({ route, book, onBack }: WorkbenchProps) {
   );
   const [dirty, setDirty] = useState(route.kind === 'draft');
   const [printOpen, setPrintOpen] = useState(false);
+  const [answerOpen, setAnswerOpen] = useState(false);
+  const answerRecord = puzzle ? book.answerMap[puzzle.id] : undefined;
 
   if (!puzzle) {
     return (
@@ -109,6 +112,16 @@ export function Workbench({ route, book, onBack }: WorkbenchProps) {
           <button type="button" className="btn btn-sm" onClick={() => setPrintOpen(true)}>
             打印题面
           </button>
+          {canEdit && answerRecord && (
+            <button
+              type="button"
+              className="btn btn-sm btn-soft"
+              onClick={() => setAnswerOpen(true)}
+              title="出题侧答案页（完整完成盘），与题面分开打印；学生视角不显示"
+            >
+              打印答案 🔒
+            </button>
+          )}
         </div>
       </div>
 
@@ -134,6 +147,18 @@ export function Workbench({ route, book, onBack }: WorkbenchProps) {
       )}
 
       {printOpen && <PrintSheet puzzle={puzzle} onClose={() => setPrintOpen(false)} />}
+      {answerOpen && answerRecord && (
+        <AnswerSheet
+          answer={answerRecord.answer}
+          puzzle={puzzle}
+          metaLines={[
+            `生成路线：${answerRecord.route ?? '未知'}`,
+            answerRecord.queryCount ? `生成时真实求解询问：${answerRecord.queryCount} 次` : '',
+            '答案与题面分开领取；玩家试玩链路不读取本答案。',
+          ].filter(Boolean)}
+          onClose={() => setAnswerOpen(false)}
+        />
+      )}
     </div>
   );
 }

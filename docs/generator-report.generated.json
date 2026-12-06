@@ -1,0 +1,500 @@
+{
+  "generatedAt": "2026-12-06T03:30:14.784Z",
+  "scenario": "canonical-4-ordered-groups",
+  "canonicalOrder": [
+    12,
+    9,
+    2,
+    10,
+    4,
+    5,
+    7,
+    11,
+    0,
+    14,
+    8,
+    15,
+    3,
+    1,
+    6,
+    13
+  ],
+  "greedy": {
+    "ok": true,
+    "queryCount": 17,
+    "retainedPositions": [
+      1,
+      3,
+      6,
+      8,
+      13
+    ],
+    "clueCount": 5,
+    "excludedGroups": [
+      {
+        "id": "0",
+        "cells": [
+          0
+        ],
+        "label": "单格 R1C1",
+        "cellCount": 1
+      },
+      {
+        "id": "2",
+        "cells": [
+          2
+        ],
+        "label": "单格 R1C3",
+        "cellCount": 1
+      },
+      {
+        "id": "4",
+        "cells": [
+          4
+        ],
+        "label": "单格 R2C1",
+        "cellCount": 1
+      },
+      {
+        "id": "5",
+        "cells": [
+          5
+        ],
+        "label": "单格 R2C2",
+        "cellCount": 1
+      },
+      {
+        "id": "7",
+        "cells": [
+          7
+        ],
+        "label": "单格 R2C4",
+        "cellCount": 1
+      },
+      {
+        "id": "9",
+        "cells": [
+          9
+        ],
+        "label": "单格 R3C2",
+        "cellCount": 1
+      },
+      {
+        "id": "10",
+        "cells": [
+          10
+        ],
+        "label": "单格 R3C3",
+        "cellCount": 1
+      },
+      {
+        "id": "11",
+        "cells": [
+          11
+        ],
+        "label": "单格 R3C4",
+        "cellCount": 1
+      },
+      {
+        "id": "12",
+        "cells": [
+          12
+        ],
+        "label": "单格 R4C1",
+        "cellCount": 1
+      },
+      {
+        "id": "14",
+        "cells": [
+          14
+        ],
+        "label": "单格 R4C3",
+        "cellCount": 1
+      },
+      {
+        "id": "15",
+        "cells": [
+          15
+        ],
+        "label": "单格 R4C4",
+        "cellCount": 1
+      }
+    ],
+    "proofs": [
+      {
+        "groupId": "1",
+        "querySeq": 14,
+        "status": "multi",
+        "diffCells": [
+          0,
+          1,
+          2,
+          4,
+          5,
+          7,
+          9,
+          10,
+          11,
+          12,
+          14,
+          15
+        ],
+        "diffGroupIds": [
+          "0",
+          "1",
+          "2",
+          "4",
+          "5",
+          "7",
+          "9",
+          "10",
+          "11",
+          "12",
+          "14",
+          "15"
+        ],
+        "witness": [
+          3,
+          1,
+          2,
+          4,
+          4,
+          2,
+          1,
+          3,
+          2,
+          4,
+          3,
+          1,
+          1,
+          3,
+          4,
+          2
+        ]
+      },
+      {
+        "groupId": "3",
+        "querySeq": 13,
+        "status": "multi",
+        "diffCells": [
+          2,
+          3,
+          10,
+          11
+        ],
+        "diffGroupIds": [
+          "2",
+          "3",
+          "10",
+          "11"
+        ],
+        "witness": [
+          1,
+          2,
+          4,
+          3,
+          3,
+          4,
+          1,
+          2,
+          2,
+          1,
+          3,
+          4,
+          4,
+          3,
+          2,
+          1
+        ]
+      },
+      {
+        "groupId": "6",
+        "querySeq": 15,
+        "status": "multi",
+        "diffCells": [
+          6,
+          7,
+          14,
+          15
+        ],
+        "diffGroupIds": [
+          "6",
+          "7",
+          "14",
+          "15"
+        ],
+        "witness": [
+          1,
+          2,
+          3,
+          4,
+          3,
+          4,
+          2,
+          1,
+          2,
+          1,
+          4,
+          3,
+          4,
+          3,
+          1,
+          2
+        ]
+      },
+      {
+        "groupId": "8",
+        "querySeq": 17,
+        "status": "multi",
+        "diffCells": [
+          8,
+          10,
+          12,
+          14
+        ],
+        "diffGroupIds": [
+          "8",
+          "10",
+          "12",
+          "14"
+        ],
+        "witness": [
+          1,
+          2,
+          3,
+          4,
+          3,
+          4,
+          1,
+          2,
+          4,
+          1,
+          2,
+          3,
+          2,
+          3,
+          4,
+          1
+        ]
+      },
+      {
+        "groupId": "13",
+        "querySeq": 16,
+        "status": "multi",
+        "diffCells": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "diffGroupIds": [
+          "9",
+          "11",
+          "13",
+          "15"
+        ],
+        "witness": [
+          1,
+          2,
+          3,
+          4,
+          3,
+          4,
+          1,
+          2,
+          2,
+          3,
+          4,
+          1,
+          4,
+          1,
+          2,
+          3
+        ]
+      }
+    ]
+  },
+  "branch": {
+    "ok": true,
+    "queryCount": 789,
+    "searchQueryCount": 772,
+    "retainedPositions": [
+      1,
+      6,
+      10,
+      13
+    ],
+    "clueCount": 4,
+    "globalMinimumProven": true,
+    "minimumOptionalGroupCount": 4,
+    "chosenSource": "guided-dfs",
+    "levels": [
+      {
+        "k": 0,
+        "combinations": 1,
+        "evaluated": 1,
+        "cacheHits": 1
+      },
+      {
+        "k": 1,
+        "combinations": 16,
+        "evaluated": 16,
+        "cacheHits": 4
+      },
+      {
+        "k": 2,
+        "combinations": 120,
+        "evaluated": 120,
+        "cacheHits": 28
+      },
+      {
+        "k": 3,
+        "combinations": 560,
+        "evaluated": 560,
+        "cacheHits": 163
+      }
+    ],
+    "proofs": [
+      {
+        "groupId": "1",
+        "querySeq": 539,
+        "status": "multi",
+        "diffCells": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "diffGroupIds": [
+          "1",
+          "3",
+          "5",
+          "7"
+        ],
+        "witness": [
+          1,
+          4,
+          3,
+          2,
+          3,
+          2,
+          1,
+          4,
+          2,
+          1,
+          4,
+          3,
+          4,
+          3,
+          2,
+          1
+        ]
+      },
+      {
+        "groupId": "6",
+        "querySeq": 107,
+        "status": "multi",
+        "diffCells": [
+          6,
+          7,
+          14,
+          15
+        ],
+        "diffGroupIds": [
+          "6",
+          "7",
+          "14",
+          "15"
+        ],
+        "witness": [
+          1,
+          2,
+          3,
+          4,
+          3,
+          4,
+          2,
+          1,
+          2,
+          1,
+          4,
+          3,
+          4,
+          3,
+          1,
+          2
+        ]
+      },
+      {
+        "groupId": "10",
+        "querySeq": 531,
+        "status": "multi",
+        "diffCells": [
+          8,
+          10,
+          12,
+          14
+        ],
+        "diffGroupIds": [
+          "8",
+          "10",
+          "12",
+          "14"
+        ],
+        "witness": [
+          1,
+          2,
+          3,
+          4,
+          3,
+          4,
+          1,
+          2,
+          4,
+          1,
+          2,
+          3,
+          2,
+          3,
+          4,
+          1
+        ]
+      },
+      {
+        "groupId": "13",
+        "querySeq": 116,
+        "status": "multi",
+        "diffCells": [
+          9,
+          11,
+          13,
+          15
+        ],
+        "diffGroupIds": [
+          "9",
+          "11",
+          "13",
+          "15"
+        ],
+        "witness": [
+          1,
+          2,
+          3,
+          4,
+          3,
+          4,
+          1,
+          2,
+          2,
+          3,
+          4,
+          1,
+          4,
+          1,
+          2,
+          3
+        ]
+      }
+    ]
+  }
+}

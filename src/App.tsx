@@ -6,8 +6,12 @@ import type { PuzzleData } from './engine/types';
 import { Login } from './components/Login';
 import { Library } from './components/Library';
 import { Workbench, type WorkRoute } from './components/Workbench';
+import { GeneratorPanel } from './components/GeneratorPanel';
 
-type AppRoute = { name: 'library' } | { name: 'work'; route: WorkRoute };
+type AppRoute =
+  | { name: 'library' }
+  | { name: 'generator' }
+  | { name: 'work'; route: WorkRoute };
 
 /** 从内置样例派生一个可编辑草稿（保留区域形状与线索，生成新 id，保存后才进题册） */
 function draftFromBuiltin(p: PuzzleData): PuzzleData {
@@ -74,6 +78,13 @@ function Shell() {
           onNew={(n) => {
             setRoute({ name: 'work', route: { kind: 'draft', puzzle: newPuzzleDraft(n), mode: 'edit' } });
           }}
+          onOpenGenerator={() => setRoute({ name: 'generator' })}
+        />
+      ) : route.name === 'generator' ? (
+        <GeneratorPanel
+          book={book}
+          onBack={() => setRoute({ name: 'library' })}
+          onPlayPuzzle={(p) => setRoute({ name: 'work', route: { kind: 'saved', id: p.id, mode: 'play' } })}
         />
       ) : (
         <Workbench

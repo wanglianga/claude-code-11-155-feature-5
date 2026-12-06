@@ -3,10 +3,22 @@
 import type { PlayerProgress, PuzzleData } from '../engine/types';
 
 const DB_NAME = 'sudoku-workbench-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 export const STORE_PUZZLES = 'puzzles';
 export const STORE_PROGRESS = 'progress';
 export const STORE_META = 'meta';
+/** 出题侧答案库：与题面（puzzles 只存线索）分开存放，玩家试玩链路绝不读取 */
+export const STORE_ANSWERS = 'puzzle-answers';
+
+/** 生成题的出题侧答案记录（完整完成盘 + 生成证据摘要），不进入 PuzzleData */
+export interface AnswerRecord {
+  puzzleId: string;
+  /** 源完成盘（= 已验证的唯一解），长度 N*N */
+  answer: number[];
+  route?: string;
+  queryCount?: number;
+  createdAt: number;
+}
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -28,6 +40,9 @@ function openDB(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(STORE_META)) {
         db.createObjectStore(STORE_META, { keyPath: 'key' });
+      }
+      if (!db.objectStoreNames.contains(STORE_ANSWERS)) {
+        db.createObjectStore(STORE_ANSWERS, { keyPath: 'puzzleId' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -105,6 +120,13 @@ export const progressStore = {
   get: (puzzleId: string) => idbGet<PlayerProgress>(STORE_PROGRESS, puzzleId),
   put: (p: PlayerProgress) => idbPut(STORE_PROGRESS, p),
   delete: (puzzleId: string) => idbDelete(STORE_PROGRESS, puzzleId),
+};
+
+export const answerStore = {
+  list: () => idbGetAll<AnswerRecord>(STORE_ANSWERS),
+  get: (puzzleId: string) => idbGet<AnswerRecord>(STORE_ANSWERS, puzzleId),
+  put: (a: AnswerRecord) => idbPut(STORE_ANSWERS, a),
+  delete: (puzzleId: string) => idbDelete(STORE_ANSWERS, puzzleId),
 };
 
 /** 生成稳定度足够的本地 id（浏览器与 Node 测试环境均可用） */

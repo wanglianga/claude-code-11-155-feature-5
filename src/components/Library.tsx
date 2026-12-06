@@ -14,6 +14,7 @@ interface LibraryProps {
   book: PuzzleBook;
   onOpen: (p: PuzzleData, mode: RouteMode) => void;
   onNew: (n: 4 | 9 | 16) => void;
+  onOpenGenerator: () => void;
 }
 
 function structuralBadge(p: PuzzleData): { cls: string; text: string } {
@@ -126,7 +127,7 @@ function PuzzleCard({
   );
 }
 
-export function Library({ book, onOpen, onNew }: LibraryProps) {
+export function Library({ book, onOpen, onNew, onOpenGenerator }: LibraryProps) {
   const { canEdit, session } = useAuth();
   const [notice, setNotice] = useState<string | null>(null);
   const builtins = book.puzzles.filter((p) => p.builtin);
@@ -150,6 +151,27 @@ export function Library({ book, onOpen, onNew }: LibraryProps) {
             当前身份：<b>{session?.displayName}</b>（{session?.role === 'teacher' ? '老师 · 可编辑出题' : session?.role === 'student' ? '学生 · 试玩与记录' : '游客 · 全功能'}）
             。题目与进度保存在本机 IndexedDB，刷新不丢失。
           </p>
+          <div className="generator-entry">
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              disabled={!canEdit}
+              title={canEdit ? '从合法完整盘出发，按删除组生成唯一题并逐组证明不可再删' : '仅老师/游客可使用生成器'}
+              onClick={() => {
+                if (!canEdit) {
+                  setNotice('学生账号不能出题；请退出后用 teacher / teacher123 或游客进入。');
+                  return;
+                }
+                onOpenGenerator();
+              }}
+            >
+              🎯 唯一题生成（删组证明 · 第二解验证）
+            </button>
+            <span className="muted">
+              合法 N=4/9 完整盘 → ≤20 个互斥删除组（单格 / 180° 成对格集）→ 每组再删都有第二解替代盘；
+              非唯一题直接展示第二解并阻止发布。
+            </span>
+          </div>
         </div>
         <div className="new-puzzle">
           <span className="new-puzzle-label">新建题目（选择阶数，默认矩形宫模板，可重画区域）</span>

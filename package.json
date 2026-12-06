@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "benchmark": "vitest run src/engine/benchmark.test.ts",
+    "gen:report": "vitest run src/engine/generator-report.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

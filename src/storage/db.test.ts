@@ -1,3 +1,5 @@
+// @vitest-environment node
+// 该测试只用 fake-indexeddb（setup 全局注入），不需要 jsdom；node 环境下更快且稳定。
 import { describe, it, expect, beforeEach } from 'vitest';
 import { idbDelete, idbGetAll, idbPut, progressStore, puzzleStore, newId } from './db';
 import { builtinPuzzles } from '../engine/fixtures';

@@ -20,7 +20,8 @@ React 18 + TypeScript + Vite 构建的**数独编辑 / 试玩 / 求解工作台*
 | 点候选追溯被哪个已填值排除 | `TracePanel` + `traceExclusion`（区分给定/我的填写/临时试算来源，可点来源定位）；棋盘内候选笔记可直接点击追溯 |
 | 搜索临时试值与玩家笔划分色；返回上层临时排除完整撤回 | 试算栈 `TrialLayer[]`（紫色斜体虚线）；`computeTempExcludedNotes` 只算“试算新造成”的临时删除，笔记永不被改；弹栈/清空即重算恢复；有单测 |
 | 老师在编辑/试玩间切换；复制题目保留区域形状；保存进度；导出可打印题面 | `Workbench` 模式切换；`Library` 复制深拷贝 `regionOf/givens`；进度防抖 + 卸载落库；`PrintSheet` + `window.print()`（可另存 PDF，含区域粗边界） |
-| 题册只存真实线索与玩家状态；重开不把搜索试值固化为给定；改区后约束归属重新明确 | IDB 仅 `puzzles`（线索+regionOf）与 `progress`（entries+notes）；试算/解覆盖纯内存；求解与棋盘始终从当前 `regionOf` 重建约束 |
+| **唯一题生成（删除组 + 逐组不可再删证明）**：合法 N=4/9 完整源盘 → 全部格划成至多 20 个非空互斥组（单格 / 180° 成对格集 / 行·列·宫组 / 可视化自定义）；路线 A 固定组序逐组试删、第二解询问保唯一；路线 B 替代盘约束引导分支搜索 + 逐层穷尽证全局最少；每个保留组再删都展示一份不同完整盘；锁定组作固定背景且计数分列；非唯一直接展示第二解并阻止发布；题面与答案分开打印；源盘不进题册、玩家链路不读答案 | `src/engine/generator.ts`（纯引擎 + 真实询问日志）、`src/engine/generator-report.ts`（报告落盘）、`src/components/GeneratorPanel.tsx`、`src/components/GroupEditor.tsx`、`src/components/AnswerSheet.tsx`、独立 `puzzle-answers` IndexedDB store |
+| 题册只存真实线索与玩家状态；重开不把搜索试值固化为给定；改区后约束归属重新明确 | IDB 仅 `puzzles`（线索+regionOf）与 `progress`（entries+notes）；生成答案单独存 `puzzle-answers`（出题侧，玩家试玩不读取）；试算/解覆盖纯内存；求解与棋盘始终从当前 `regionOf` 重建约束 |
 | 一键 Dockerfile / Compose | `Dockerfile`（多阶段构建 + nginx）、`docker-compose.yml`、`nginx.conf` |
 
 ## 本地启动
@@ -39,12 +40,14 @@ npm run dev
 npm run build      # tsc --noEmit 类型检查 + vite build
 npm run preview    # http://localhost:4173
 
-# 4) 测试 / 基准
-npm test                 # vitest 全量（26 个用例：引擎 17 + 基准 2 + IDB 3 + React 冒烟 4）
+# 4) 测试 / 基准 / 生成器报告
+npm test                 # vitest 全量（43 个用例：引擎 17 + 生成器 13 + 生成器报告 1 + 基准 2 + React 冒烟 7 + IDB 3）
 npm run benchmark        # 重新生成 docs/engine-metrics.generated.md / .json
+npm run gen:report       # 真实跑规范 4 盘两条生成路线，写出 docs/generator-report.generated.md / .json
 npm run typecheck
 ```
 
+> 生成器相关测试为 `// @vitest-environment node`，不依赖 jsdom；React 生成面板冒烟在 jsdom 下覆盖完整点击/发布/试玩链路。
 > 若直接用 `npx` 遇到 npm 缓存 `EACCES`，改用 `./node_modules/.bin/vitest` 等本地二进制，或 `npm install --cache /tmp/npm-cache-sw`。
 
 ## Docker 一键启动
@@ -63,7 +66,7 @@ docker run -d --name sudoku-workbench -p 8080:80 sudoku-workbench
 
 镜像为多阶段构建：`node:22-bookworm-slim` 内 `npm ci && npm run build`，产物由 `nginx:1.27-alpine` 托管（含 SPA 回退与 gzip）。应用数据在浏览器 IndexedDB，容器本身无状态、无需数据卷。
 
-> 说明：本交付容器内没有 Docker 守护进程/CLI，因此镜像构建未在本环境实际执行；Dockerfile/compose 已按标准多阶段写法提供，应用本身已通过 `npm run build`、26 个测试与 preview HTTP 冒烟（见 `docs/VERIFICATION.md`）。
+> 说明：本交付容器内没有 Docker 守护进程/CLI（`which docker` 为空），因此镜像构建未在本环境实际执行；Dockerfile/compose 已按标准多阶段写法提供，其构建步骤等价于已实际通过的 `npm ci`（有 package-lock）+ `npm run build`（tsc 严格类型检查 + vite 构建，退出码 0）与全量 43 个测试（见 `docs/VERIFICATION.md` 2026-12-06 增补）。
 
 ## 测试账号
 
@@ -92,6 +95,44 @@ docker run -d --name sudoku-workbench -p 8080:80 sudoku-workbench
    行/列/2×2 区域给定互不重复，但右下宫唯一缺 1 只能落 (3,2)，与第 4 行已有的 1 矛盾 → 引擎判无解。另有一个需 5 次分支穷尽的分支型无解盘在测试中覆盖。
 5. **少线索 9 盘 · 经典 30 线索**：唯一解为经典 `534678912/...`（测试逐格比对）。
 6. **近满 16 盘 · 只缺 10 格**：块公式生成的合法 16 盘挖去 10 格，246 线索，唯一解，搜索深度恰为 10。
+
+## 唯一题生成（删除组与不可再删证明）
+
+入口：题册首页顶部「🎯 唯一题生成（删组证明 · 第二解验证）」（teacher / 游客可用，学生入口禁用）。
+
+**模型与纪律**（`src/engine/generator.ts`，纯 TS、不依赖 React/DOM）：
+
+- 源只接受 **N=4 / N=9 的合法完整盘**（内置规范 4 盘 `1234/3412/2143/4321` 与经典 9 解；也可粘贴自定义盘文本）。粘贴的若是唯一解线索盘，引擎先解出唯一完成盘再作源；空盘/多解线索/无解/非法盘/非法区域一律 `GeneratorError` 拒绝，**源完成盘无效先拒绝生成**。
+- 全部格被划成 **至多 20 个非空、互斥、恰好覆盖全部格**的删除组；组可以是单格，也可以是任意格集——内置预设含 16 单格组、8 个 180° 成对组（N=4，每组一对镜像格 `[i,15-i]`）、行组/列组/矩形宫组、N=9 的 10 个对称合并组；面板里可用棋盘点格自定义分组、开启“成对绘制”、改名、删组。组 id 即格编号时，试删序直接用题目给的格号序列。
+- 每次“是否唯一 / 第二解 / 替代盘”都调用同一个 DLX 引擎 `solvePuzzle(limit:2)` 做**真实求解**，计入 `queryCount` 与逐询问日志（含题面、状态、替代盘、差异格/差异组、分支数、耗时）；缓存按保留组集合复用同一次真实询问，不重复计数。生成器不按序号直接输出答案。
+- 成品合格条件（`result.ok`）：最终题面复核 `unique` 且唯一解等于源盘；对**每个保留的可选组**把该组**整组再删**后必须 `multi` 并取到一份与源盘不同、且尊重再删题面全部给定的完整盘作为见证（`proofs[groupId]`）。
+- **两条路线都交付合格成品**，但结论标签分开：
+  - **路线 A · 固定组序逐组试删**：按开发者给定组序，每组试删一次，仍唯一且解=源盘才真正删除，否则保留并用第二解说明该组必须留；结束后逐组补证明。它只声明「**组不可再删（包含极小）**」，**不等同**于全体可选组中数量最少。
+  - **路线 B · 组集合分支搜索**：先跑同一贪心基线保证有成品；再用“替代盘差异组”作为命中约束引导 DFS 分支（每找到一份第二解，其差异组就是“至少须保留其一”的约束，按约束热度/组格数排序），随后逐层加深枚举 k=0.. 的全部组子集；在询问预算内穷尽更小组数且首个唯一 k 命中时，标注「**已证全局最少 · k 组**」；预算中断则只交付已验证的组不可再删结果并如实标注未证最优。
+- **锁定组 = 自定义固定背景**：在组列表点「锁定」后，该组始终整组保留为给定、不进试删序、不参与“可再删”证明；统计分列 `lockedClueCount/lockedGroupIds` 与可选部分。
+- **撤回/回放**：面板轨迹条可在 0..步数 间拖动或单步前进/后退；`greedyStateGivens` 按 `deleted` 步骤整组重建题面，撤回一步即恢复该组**全部格**给定；全程基于只读源盘重建，源盘与输入数组不被搜索试值改写（有单测断言）。
+- **发布与 secrecy**：点「发布到题册」前面板会用独立的一次 `solvePuzzle` 复核，非唯一即拦截并展示第二解；通过后写入普通 `PuzzleData`（只有 `givens + regionOf`，**不含源盘**）到 IndexedDB `puzzles`，并把完整答案单独写入新的 `puzzle-answers` store。玩家从题册「试玩」进入的 `PlayView` 只拿到线索，求解/追溯都只从线索重建；代码中没有任何玩家侧读取答案 store 的路径。老师在工作台可见「打印答案 🔒」（仅 `canEdit` 且该题有答案记录）。
+- **打印分开领取**：`PrintSheet` 只渲染题面线索；`AnswerSheet` 渲染完整源盘并带“答案·请勿随题面发放”标记与证据摘要，两个按钮分别打开、各自打印/另存 PDF。
+
+**题目规定场景的真实运行结果**（`npm run gen:report` 可复现，完整棋盘与每条替代盘见 [`docs/generator-report.generated.md`](docs/generator-report.generated.md) / `.json`）：
+
+| 路线 | 组配置 / 序 | 真实询问次数 | 结果 | 结论标签 |
+| --- | --- | --- | --- | --- |
+| A 固定序贪心 | 16 单格组；序 `12,9,2,10,4,5,7,11,0,14,8,15,3,1,6,13` | **17** 次 solvePuzzle（16 次逐删试询 + 1 次新的组8证明；其余 4 个证明与最终复核复用末尾同题面真实询问） | 保留位置 **[1, 3, 6, 8, 13]**，**5 个给定**，11 组/11 格排除；5/5 组有再删第二解见证 | 组不可再删 ✓（未证全局最少） |
+| B 分支搜索 | 同一 16 单格组与序；预算 6000 | 结果上下文共 **789** 条真实询问记录（含贪心基线 17；搜索阶段 772）；约束引导 DFS 访问 271 个集合，k=0..3 共 697 个子集组合全部评估（含缓存命中）均无唯一 | 搜索实际命中 **[1, 6, 10, 13]** 共 **4 给定**（由程序求解得到，非按序号输出），4/4 组有替代盘 | **已证全局最少 = 4 组**（穷尽 ≤3 组全部子集） |
+
+> 说明：路线 B 命中的 4 格集含贪心早期就被删掉的格 10——正体现“容易删除的线索先拿掉后可能锁进较大题面，换保留集合分支搜索能得到更少线索”。不同机器上毫秒级耗时与缓存命中顺序不影响确定性的判定结果、保留集合与询问计数口径（计数只增不减地对应真实 `solvePuzzle` 调用）。
+
+**生成器手动验证路径**（`npm run dev`，teacher/teacher123 或游客）：
+
+1. 题册首页点「🎯 唯一题生成」→ 默认已是规范 4 盘 + 16 单格组 + 规定序；直接点「路线 A · 固定组序逐组试删」。
+2. 结果区统计显示询问 17、留下数字量 5、保留位置 `[1, 3, 6, 8, 13]`；徽章为「组不可再删 5/5」+「仅证明组不可再删 · 未证全局最少」。
+3. 切到「逐步看删组与第二解」：拖到第 11 步（组 8 被保留）等，可看到“出现第二解 → 必须保留”与双值差异棋盘；单步后退/前进观察整组给定恢复。
+4. 切到「逐组不可再删证据」：逐个点 5 个保留组，右侧棋盘显示把该组再删后的替代盘（琥珀双值=与源盘差异）与差异格/组。
+5. 点「路线 B · 组集合分支搜索」→ 得到 4 给定 `[1, 6, 10, 13]` 与「已证全局最少 · 4 组」徽章；展开搜索轨迹看 k 层统计表与替代盘约束。
+6. 点「发布到题册（只存线索）」→ 出现“已发布”→ 点「前往试玩」→ 玩家棋盘恰好 5（或 4）个锁定给定；在试玩里点「求解并判定」得到唯一解（引擎从线索重新解出，不是读答案）。
+7. 回生成面板点「打印题面（只有线索）」与「打印答案（出题侧）」分别预览；在题册打开已发布题，老师视角工作台右上有「打印答案 🔒」，学生账号登录则看不到该按钮、且首页生成入口禁用。
+8. 边界自检：把源文本换成空盘或同行双 1 盘点运行 → 红色错误拒绝生成；在组编辑器把某组锁定 → 计数分列锁定/可选且该组不出现在证明列表；把组序改乱 → 运行按钮前即提示序无效。
 
 ## 引擎实测指标（真实运行，非理论估计）
 
@@ -127,6 +168,7 @@ docker run -d --name sudoku-workbench -p 8080:80 sudoku-workbench
 ├── docs/
 │   ├── VERIFICATION.md                 # 实际执行的验证记录
 │   ├── engine-metrics.generated.md/.json  # benchmark 真实指标（测试生成）
+│   └── generator-report.generated.md/.json # 唯一题生成两条路线的真实询问/替代盘报告
 └── src/
     ├── main.tsx / App.tsx / styles.css
     ├── engine/
@@ -134,13 +176,16 @@ docker run -d --name sudoku-workbench -p 8080:80 sudoku-workbench
     │   ├── geometry.ts       # 索引、矩形模板、区域校验/连通、边界色
     │   ├── constraints.ts    # 直接冲突、格域初始化、候选排除追溯
     │   ├── solver.ts         # DLX 精确覆盖求解器（唯一引擎 + 统计 + 预算）
+    │   ├── generator.ts      # 删除组划分/校验、路线A贪心、路线B分支搜索、不可再删证明、询问日志
+    │   ├── generator-report.ts# 规范4盘双路线报告渲染与落盘（仅测试/脚本引用）
     │   ├── fixtures.ts       # 规定样例与三基准盘
     │   ├── benchmark.ts      # 指标采集与报告渲染/落盘
     │   ├── engine.test.ts    # 17 个引擎/样例/试算逻辑断言
-    │   └── benchmark.test.ts
+    │   ├── generator.test.ts # 13 个生成器断言（规定5给定/4给定搜索/多格组/锁定/拒绝路径等）
+    │   ├── generator-report.test.ts / benchmark.test.ts
     ├── storage/
-    │   ├── db.ts             # IndexedDB 封装
-    │   ├── usePuzzleBook.ts  # 种子/加载/CRUD/进度 Hook + 新建草稿
+    │   ├── db.ts             # IndexedDB 封装（puzzles/progress/meta/puzzle-answers，DB v2）
+    │   ├── usePuzzleBook.ts  # 种子/加载/CRUD/进度/答案 Hook + 新建草稿
     │   └── db.test.ts
     ├── auth/AuthContext.tsx  # 本地测试账号与角色会话
     ├── state/
@@ -149,14 +194,17 @@ docker run -d --name sudoku-workbench -p 8080:80 sudoku-workbench
     ├── test/setup.ts         # vitest + fake-indexeddb
     └── components/
         ├── Login.tsx / Library.tsx / Workbench.tsx
+        ├── GeneratorPanel.tsx  # 唯一题生成面板（配置/双路线/轨迹/证明/发布/打印）
+        ├── GroupEditor.tsx      # 删除组可视化划分（单格/成对绘制/锁定）
+        ├── AnswerSheet.tsx      # 出题侧答案打印页（与题面分开）
         ├── PlayView.tsx / EditorView.tsx
         ├── Board.tsx / NumberPad.tsx / TracePanel.tsx / SolvePanel.tsx
         ├── PrintSheet.tsx / RegionThumb.tsx
-        └── App.smoke.test.tsx
+        ├── App.smoke.test.tsx / Generator.smoke.test.tsx
 ```
 
 ## 数据模型与边界
 
-- IndexedDB 库 `sudoku-workbench-db`：`puzzles`（`PuzzleData`：id/name/size/regionOf/givens/builtin/时间戳）、`progress`（`PlayerProgress`：puzzleId/entries/notes/updatedAt）、`meta`（种子版本）。
-- 求解器与 UI 都不依赖 React/DOM，可独立复用；求解带 200,000 分支 UI 保护（基准不设限），超限时返回 `unknown` 而非卡死。
+- IndexedDB 库 `sudoku-workbench-db`（version 2）：`puzzles`（`PuzzleData`：id/name/size/regionOf/givens/builtin/时间戳，**只有线索**）、`progress`（`PlayerProgress`：puzzleId/entries/notes/updatedAt）、`meta`（种子版本）、`puzzle-answers`（`AnswerRecord`：puzzleId/answer 完整源盘/route/queryCount/createdAt，**仅出题侧生成与老师答案打印读取，PlayView/学生链路不引用**）。
+- 生成器与求解器都不依赖 React/DOM，可独立复用；生成过程的每次求解都带计数与日志，成品必须通过唯一复核与逐组第二解证明才允许发布；求解带 2,000,000 分支上限（UI 试玩控制器为 200,000），超限时返回 `unknown` 而不是把未判定候选当成品。
 - 本应用不连接任何外部服务；所有数据仅存当前浏览器。

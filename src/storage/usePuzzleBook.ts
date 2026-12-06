@@ -6,23 +6,29 @@ import { rectangleRegionOf } from '../engine/geometry';
 import {
   META_SEED_VERSION,
   SEED_VERSION,
+  answerStore,
   getMeta,
   newId,
   progressStore,
   puzzleStore,
   setMeta,
+  type AnswerRecord,
 } from './db';
 
 export interface PuzzleBook {
   ready: boolean;
   puzzles: PuzzleData[];
   progressMap: Record<string, PlayerProgress>;
+  /** 出题侧答案（仅生成题发布时写入；玩家试玩链路不使用） */
+  answerMap: Record<string, AnswerRecord>;
   getPuzzle: (id: string) => PuzzleData | undefined;
   savePuzzle: (p: PuzzleData) => Promise<void>;
   deletePuzzle: (id: string) => Promise<void>;
   duplicatePuzzle: (p: PuzzleData) => Promise<PuzzleData>;
   saveProgress: (p: PlayerProgress) => Promise<void>;
   getProgress: (puzzleId: string) => PlayerProgress | undefined;
+  saveAnswer: (a: AnswerRecord) => Promise<void>;
+  getAnswer: (puzzleId: string) => AnswerRecord | undefined;
   resetBuiltinsForTest?: () => Promise<void>;
 }
 
@@ -30,6 +36,7 @@ export function usePuzzleBook(): PuzzleBook {
   const [ready, setReady] = useState(false);
   const [puzzles, setPuzzles] = useState<PuzzleData[]>([]);
   const [progressMap, setProgressMap] = useState<Record<string, PlayerProgress>>({});
+  const [answerMap, setAnswerMap] = useState<Record<string, AnswerRecord>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -42,9 +49,10 @@ export function usePuzzleBook(): PuzzleBook {
           for (const p of builtins) await puzzleStore.put(p);
           await setMeta(META_SEED_VERSION, SEED_VERSION);
         }
-        const [allPuzzles, allProgress] = await Promise.all([
+        const [allPuzzles, allProgress, allAnswers] = await Promise.all([
           puzzleStore.list(),
           progressStore.list(),
+          answerStore.list(),
         ]);
         if (cancelled) return;
         // 内置样例按代码顺序在前，自定义题按更新时间倒序
@@ -59,6 +67,9 @@ export function usePuzzleBook(): PuzzleBook {
         const pm: Record<string, PlayerProgress> = {};
         for (const pr of allProgress) pm[pr.puzzleId] = pr;
         setProgressMap(pm);
+        const am: Record<string, AnswerRecord> = {};
+        for (const an of allAnswers) am[an.puzzleId] = an;
+        setAnswerMap(am);
         setReady(true);
       } catch (err) {
         console.error('题册初始化失败', err);
@@ -84,8 +95,14 @@ export function usePuzzleBook(): PuzzleBook {
   const deletePuzzle = useCallback(async (id: string) => {
     await puzzleStore.delete(id);
     await progressStore.delete(id);
+    await answerStore.delete(id);
     setPuzzles((prev) => prev.filter((p) => p.id !== id));
     setProgressMap((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setAnswerMap((prev) => {
       const next = { ...prev };
       delete next[id];
       return next;
@@ -114,10 +131,17 @@ export function usePuzzleBook(): PuzzleBook {
     setProgressMap((prev) => ({ ...prev, [pr.puzzleId]: pr }));
   }, []);
 
+  const saveAnswer = useCallback(async (a: AnswerRecord) => {
+    await answerStore.put(a);
+    setAnswerMap((prev) => ({ ...prev, [a.puzzleId]: a }));
+  }, []);
+
   const getProgress = useCallback(
     (puzzleId: string) => progressMap[puzzleId],
     [progressMap],
   );
+
+  const getAnswer = useCallback((puzzleId: string) => answerMap[puzzleId], [answerMap]);
 
   const getPuzzle = useCallback((id: string) => puzzles.find((p) => p.id === id), [puzzles]);
 
@@ -126,14 +150,30 @@ export function usePuzzleBook(): PuzzleBook {
       ready,
       puzzles,
       progressMap,
+      answerMap,
       getPuzzle,
       savePuzzle,
       deletePuzzle,
       duplicatePuzzle,
       saveProgress,
       getProgress,
+      saveAnswer,
+      getAnswer,
     }),
-    [ready, puzzles, progressMap, getPuzzle, savePuzzle, deletePuzzle, duplicatePuzzle, saveProgress, getProgress],
+    [
+      ready,
+      puzzles,
+      progressMap,
+      answerMap,
+      getPuzzle,
+      savePuzzle,
+      deletePuzzle,
+      duplicatePuzzle,
+      saveProgress,
+      getProgress,
+      saveAnswer,
+      getAnswer,
+    ],
   );
 }
 
